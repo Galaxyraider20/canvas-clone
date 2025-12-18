@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  name        String?
+  createdAt   DateTime     @default(now())
+  assignments Assignment[] @relation("AssignmentCreatedBy")
+  enrollments Enrollment[]
+  submissions Submission[]
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  name        String
+  code        String?
+  createdAt   DateTime     @default(now())
+  assignments Assignment[]
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id        String     @id @default(cuid())
+  courseId  String
+  userId    String
+  role      CourseRole
+  createdAt DateTime   @default(now())
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, userId])
+  @@index([userId])
+  @@index([courseId])
+}
+
+model Assignment {
+  id          String       @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  dueAt       DateTime?
+  points      Int          @default(100)
+  published   Boolean      @default(false)
+  createdById String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy   User         @relation("AssignmentCreatedBy", fields: [createdById], references: [id])
+  submissions Submission[]
+
+  @@index([courseId])
+  @@index([createdById])
+}
+
+model Submission {
+  id           String     @id @default(cuid())
+  assignmentId String
+  userId       String
+  bodyText     String
+  submittedAt  DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, userId])
+  @@index([userId])
+  @@index([assignmentId])
+}
+
+enum CourseRole {
+  STUDENT
+  TA
+  TEACHER
+}
